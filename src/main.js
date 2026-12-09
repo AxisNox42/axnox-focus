@@ -404,6 +404,8 @@ async function openSettings() {
       <select class="sel" id="sfont">${scaleOpts(FONT_SCALES, s.font_scale)}</select></div>
     <div class="setrow"><div>알림 창(HUD) 크기<div class="note">차단·유예·종료 확인 창의 크기예요. 다음에 뜰 때부터 적용돼요.</div></div>
       <div class="row2"><button class="btn sm" id="shud">미리보기</button><select class="sel" id="shudsel">${scaleOpts(HUD_SCALES, s.hud_scale)}</select></div></div>
+    <div class="setrow" id="guide-help"><div>도움말<div class="note">처음 본 안내를 다시 보거나, 기능별 사용 방법을 그림과 함께 봐요. 어디서든 <kbd>F1</kbd>로도 열려요.</div></div>
+      <div class="row2"><button class="btn sm" data-guide="tour">둘러보기</button><button class="btn sm primary" data-guide="help">사용 방법</button></div></div>
     <div class="err" id="serr2"></div>
     <div class="foot"><button class="btn danger sm" id="squit">앱 종료</button><div class="r"><button class="btn" id="sdone">닫기</button></div></div>`);
   const save = async () => {

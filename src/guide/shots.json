@@ -1,0 +1,19 @@
+{
+  "page": "index.html",
+  "viewport": [900, 620],
+  "shots": [
+    { "name": "tour-1" },
+    { "name": "tour-2", "steps": [{ "click": ".tab[data-tab=block]", "after": 500 }], "focus": "#p-block .actions" },
+    { "name": "tour-3", "steps": [{ "click": ".tab[data-tab=sched]", "after": 500 }], "focus": "#slist .group" },
+    { "name": "tour-4", "query": "blocking=1", "focus": ".hero" },
+    { "name": "tour-5", "steps": [{ "click": "#btn-settings", "after": 500 }], "focus": "#guide-help" },
+    { "name": "help-hero", "query": "blocking=1", "clip": ".hero", "scale": 1.5 },
+    { "name": "help-games", "steps": [{ "click": ".tab[data-tab=block]", "after": 400 }, { "click": "#btn-steam", "after": 600 }], "clip": "#sheet" },
+    { "name": "help-blist", "steps": [{ "click": ".tab[data-tab=block]", "after": 500 }], "clip": "#blist", "scale": 1.5 },
+    { "name": "help-dial", "steps": [{ "click": ".tab[data-tab=sched]", "after": 500 }, { "click": "#sadd", "after": 600 }], "clip": "#sheet" },
+    { "name": "help-groups", "steps": [{ "click": ".tab[data-tab=sched]", "after": 500 }], "clip": "#slist .group" },
+    { "name": "help-holiday", "steps": [{ "click": ".tab[data-tab=sched]", "after": 400 }, { "click": "#btn-hol", "after": 600 }], "clip": "#sheet" },
+    { "name": "help-popup", "page": "popup.html", "query": "kind=blocked", "viewport": [340, 330], "scale": 1.5, "steps": [{ "eval": "document.documentElement.style.background = getComputedStyle(document.documentElement).getPropertyValue('--bg') || '#121315'; document.body.style.background = 'transparent';" }] },
+    { "name": "help-log", "steps": [{ "click": ".tab[data-tab=log]", "after": 500 }], "clip": "#p-log" }
+  ]
+}
