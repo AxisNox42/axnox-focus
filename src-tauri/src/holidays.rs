@@ -48,7 +48,21 @@ pub fn of_country(code: &str) -> &'static [(NaiveDate, String)] {
     data().map.get(code).map(|v| v.as_slice()).unwrap_or(&[])
 }
 
+/// macOS 지역 설정(AppleLocale, 예: ko_KR)에서 나라 코드를 가져온다.
+#[cfg(target_os = "macos")]
+pub fn system_country() -> String {
+    let out = std::process::Command::new("/usr/bin/defaults").args(["read", "-g", "AppleLocale"]).output();
+    let name = out.map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default();
+    let code = name.split('@').next().unwrap_or("").rsplit(['_', '-']).next().unwrap_or("").to_uppercase();
+    if code.len() == 2 && data().map.contains_key(&code) {
+        code
+    } else {
+        "KR".into()
+    }
+}
+
 /// 윈도우 지역 설정에서 나라 코드를 가져온다 (예: ko-KR → KR).
+#[cfg(windows)]
 pub fn system_country() -> String {
     use windows::Win32::Globalization::GetUserDefaultLocaleName;
     let mut buf = [0u16; 85];

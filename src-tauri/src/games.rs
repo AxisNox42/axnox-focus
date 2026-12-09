@@ -2,6 +2,7 @@
 use crate::blocker::norm;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+#[cfg(windows)]
 use winreg::{
     enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE},
     RegKey,
@@ -22,6 +23,7 @@ pub struct Candidate {
 const CONTAINERS: &[&str] = &[
     "program files", "program files (x86)", "windows", "users", "programdata", "riot games", "epic games", "nexon", "ncsoft",
     "blizzard", "ea games", "electronic arts", "gog games", "games", "library", "ubisoft", "common", "steamapps", "appdata",
+    "applications", "application support", "volumes", "system",
 ];
 
 /// 안티치트/공용 런타임 등 건드리면 안 되거나 게임이 아닌 것.
@@ -65,6 +67,7 @@ const PUBLISHERS: &[(&str, &str)] = &[
 ];
 
 /// (드라이브/Program Files 기준 상대 폴더, 그룹) — 바로 아래 폴더 하나하나를 게임 후보로 본다.
+#[cfg_attr(not(windows), allow(dead_code))]
 const ROOTS: &[(&str, &str)] = &[
     ("Riot Games", "Riot Games"),
     ("Nexon", "Nexon"),
@@ -106,6 +109,7 @@ fn is_launcher(name: &str) -> bool {
 }
 
 /// 폴더 안(얕은 깊이)에 exe 가 하나라도 있는지.
+#[cfg_attr(not(windows), allow(dead_code))]
 fn has_exe(dir: &Path, depth: u32, budget: &mut u32) -> bool {
     let Ok(rd) = std::fs::read_dir(dir) else { return false };
     let mut subs = Vec::new();
@@ -115,7 +119,7 @@ fn has_exe(dir: &Path, depth: u32, budget: &mut u32) -> bool {
         }
         *budget -= 1;
         let p = f.path();
-        if p.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe")) {
+        if p.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe")) || crate::blocker::is_mac_program(&p) {
             return true;
         }
         if depth > 0 && p.is_dir() {
@@ -152,6 +156,7 @@ fn main_exe(dir: &Path) -> Option<PathBuf> {
 }
 
 /// "\"C:\\a\\b.exe\",0" 형태의 DisplayIcon 에서 경로만 꺼낸다.
+#[cfg_attr(not(windows), allow(dead_code))]
 fn icon_path(raw: &str) -> Option<PathBuf> {
     let s = raw.trim().trim_start_matches('"');
     let s = match s.find('"') {
@@ -185,6 +190,7 @@ fn push(out: &mut Vec<Candidate>, seen: &mut HashSet<String>, mut c: Candidate) 
     out.push(c);
 }
 
+#[cfg(windows)]
 fn registry(out: &mut Vec<Candidate>, seen: &mut HashSet<String>) {
     let roots = [
         (HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
@@ -217,6 +223,7 @@ fn registry(out: &mut Vec<Candidate>, seen: &mut HashSet<String>) {
     }
 }
 
+#[cfg(windows)]
 fn epic(out: &mut Vec<Candidate>, seen: &mut HashSet<String>) {
     let pd = std::env::var("ProgramData").unwrap_or_else(|_| r"C:\ProgramData".into());
     let dir = Path::new(&pd).join(r"Epic\EpicGamesLauncher\Data\Manifests");
@@ -237,6 +244,7 @@ fn epic(out: &mut Vec<Candidate>, seen: &mut HashSet<String>) {
     }
 }
 
+#[cfg(windows)]
 fn gog(out: &mut Vec<Candidate>, seen: &mut HashSet<String>) {
     let Ok(key) = RegKey::predef(HKEY_LOCAL_MACHINE).open_subkey(r"SOFTWARE\WOW6432Node\GOG.com\Games") else { return };
     for sub in key.enum_keys().flatten() {
@@ -252,6 +260,7 @@ fn gog(out: &mut Vec<Candidate>, seen: &mut HashSet<String>) {
     }
 }
 
+#[cfg(windows)]
 fn fixed_roots() -> Vec<PathBuf> {
     let mut v = Vec::new();
     for d in b'C'..=b'Z' {
@@ -269,6 +278,7 @@ fn fixed_roots() -> Vec<PathBuf> {
 }
 
 /// 흔한 게임 폴더 바로 아래 폴더들을 후보로 본다 (exe 가 들어 있는 것만).
+#[cfg(windows)]
 fn common_roots(out: &mut Vec<Candidate>, seen: &mut HashSet<String>) {
     for root in fixed_roots() {
         let Ok(rd) = std::fs::read_dir(&root) else { continue };
@@ -311,11 +321,46 @@ pub fn scan_all() -> Vec<Candidate> {
             });
         }
     }
-    epic(&mut out, &mut seen);
-    gog(&mut out, &mut seen);
-    registry(&mut out, &mut seen);
-    common_roots(&mut out, &mut seen);
+    #[cfg(windows)]
+    {
+        epic(&mut out, &mut seen);
+        gog(&mut out, &mut seen);
+        registry(&mut out, &mut seen);
+        common_roots(&mut out, &mut seen);
+    }
+    #[cfg(target_os = "macos")]
+    mac_apps(&mut out, &mut seen);
     out
+}
+
+/// macOS: apps in /Applications and ~/Applications that call themselves games
+/// (`LSApplicationCategoryType` …-games) or come from a game publisher, plus game launchers.
+#[cfg(target_os = "macos")]
+fn mac_apps(out: &mut Vec<Candidate>, seen: &mut HashSet<String>) {
+    let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
+    for root in [PathBuf::from("/Applications"), home.join("Applications")] {
+        let Ok(rd) = std::fs::read_dir(&root) else { continue };
+        for f in rd.flatten() {
+            let p = f.path();
+            if !p.extension().is_some_and(|e| e.eq_ignore_ascii_case("app")) {
+                continue;
+            }
+            let name = p.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+            if skipped(&name) {
+                continue;
+            }
+            let plist = std::fs::read_to_string(p.join("Contents/Info.plist")).unwrap_or_default().to_lowercase();
+            let launcher = is_launcher(&name) || name.eq_ignore_ascii_case("steam");
+            let game = plist.contains("public.app-category.") && plist.contains("-games");
+            let group = group_of(&plist, &name);
+            if !(game || launcher || group.is_some()) {
+                continue;
+            }
+            let icon = crate::icon::data_url(&p);
+            let group = group.unwrap_or(if launcher { "런처" } else { "Mac 게임" }).to_string();
+            push(out, seen, Candidate { group, name, path: p, kind: "folder", launcher, icon });
+        }
+    }
 }
 
 #[cfg(test)]

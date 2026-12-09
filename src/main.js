@@ -3,6 +3,9 @@ const { listen } = window.__TAURI__.event;
 const appWin = window.__TAURI__.window.getCurrentWindow();
 
 const $ = (id) => document.getElementById(id);
+// macOS: apps are .app bundles, starts at login, no Task Manager
+const IS_MAC = /Mac/.test(navigator.platform || navigator.userAgent);
+const T = (win, mac) => (IS_MAC ? mac : win);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
 const pad = (n) => String(n).padStart(2, '0');
@@ -110,6 +113,8 @@ function renderLog() {
 }
 
 /* ---------- 차단 목록 ---------- */
+if (IS_MAC) { const b = $('btn-pick'); if (b) b.textContent = '+ 앱 추가'; }
+
 async function renderBlock() {
   const items = await invoke('get_blocklist');
   $('blist').innerHTML = items.length ? items.map((b) => `
@@ -154,7 +159,7 @@ $('btn-steam').onclick = async () => {
   $('sclose').onclick = closeModal;
   let items;
   try { items = await invoke('scan_games'); } catch (err) { $('steamlist').innerHTML = `<div class="empty">${esc(err)}</div>`; return; }
-  if (!items.length) { $('steamlist').innerHTML = '<div class="empty">설치된 게임을 찾지 못했어요.<br>목록에 없는 건 “exe 추가”로 직접 넣어 주세요.</div>'; return; }
+  if (!items.length) { $('steamlist').innerHTML = '<div class="empty">설치된 게임을 찾지 못했어요.<br>목록에 없는 건 “' + T('exe 추가', '앱 추가') + '”로 직접 넣어 주세요.</div>'; return; }
 
   const groups = [];
   items.forEach((it, i) => {
@@ -387,13 +392,13 @@ async function openSettings() {
   const graces = [0, 5, 10, 20, 30, 45, 60];
   if (!graces.includes(s.grace_minutes)) graces.push(s.grace_minutes);
   openModal(`<h3>설정</h3>
-    <div class="setrow"><div>Windows 시작 시 자동 실행<div class="note">컴퓨터를 켜면 트레이에 조용히 켜져서 차단 일정을 지켜요.</div></div>
+    <div class="setrow"><div>${T('Windows 시작 시 자동 실행', '로그인 시 자동 실행')}<div class="note">${T('컴퓨터를 켜면 트레이에 조용히 켜져서 차단 일정을 지켜요.', '로그인하면 메뉴 막대에 조용히 켜져서 차단 일정을 지켜요.')}</div></div>
       <div class="toggle${auto ? ' on' : ''}" id="sauto"></div></div>
     <div class="setrow"><div>게임 중 차단이 시작될 때<div class="note">이미 켜져 있는 게임은 이 시간 뒤에 종료돼요. 5분 전, 1분 전에 다시 알려요.</div></div>
       <select class="sel" id="sgrace">${graces.sort((a, b) => a - b).map((m) => `<option value="${m}"${m === s.grace_minutes ? ' selected' : ''}>${m === 0 ? '바로 종료' : `${m}분`}</option>`).join('')}</select></div>
     <div class="setrow"><div>새 게임 설치 알림<div class="note">새로 설치된 게임을 찾으면 알려 주고, 차단 목록에 추가할지 물어봐요. (10분마다 확인)</div></div>
       <div class="toggle${s.new_game_alerts ? ' on' : ''}" id="snew"></div></div>
-    <div class="setrow"><div>프로세스 보호<div class="note">작업 관리자로 끄거나 일시정지할 수 없고, 강제로 종료돼도 자동으로 다시 실행돼요. 바꾸면 앱을 다시 실행해야 적용돼요.</div></div>
+    <div class="setrow"><div>프로세스 보호<div class="note">${T('작업 관리자로 끄거나 일시정지할 수 없고, 강제로 종료돼도 자동으로 다시 실행돼요.', '강제로 종료돼도 자동으로 다시 실행돼요.')} 바꾸면 앱을 다시 실행해야 적용돼요.</div></div>
       <div class="toggle${s.protect_process ? ' on' : ''}" id="sprot"></div></div>
     <div class="setrow"><div>글자·화면 크기<div class="note">메인 창의 글자와 화면 전체 크기를 키우거나 줄여요.</div></div>
       <select class="sel" id="sfont">${scaleOpts(FONT_SCALES, s.font_scale)}</select></div>

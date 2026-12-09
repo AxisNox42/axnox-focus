@@ -105,6 +105,7 @@ fn has_exe(dir: &Path, depth: u32) -> bool {
         match ent.file_type() {
             Ok(t) if t.is_dir() => subdirs.push(p),
             Ok(t) if t.is_file() && p.extension().is_some_and(|x| x.eq_ignore_ascii_case("exe")) => return true,
+            Ok(t) if t.is_dir() && crate::blocker::is_mac_program(&p) => return true,
             _ => {}
         }
     }
@@ -130,6 +131,33 @@ mod has_exe_tests {
 }
 
 fn add_path(state: &AppState, path: &Path) -> Result<(), String> {
+    // macOS: a program inside an app (from the running list) stands for the whole app
+    let bundle = path.ancestors().find(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("app"))).map(Path::to_path_buf);
+    let path = match bundle {
+        Some(b) if cfg!(target_os = "macos") => b,
+        _ => path.to_path_buf(),
+    };
+    let path = path.as_path();
+    // macOS: an app is a folder (Name.app); block everything that runs from inside it
+    if cfg!(target_os = "macos") && path.is_dir() && path.extension().is_some_and(|e| e.eq_ignore_ascii_case("app")) {
+        let n = norm(path);
+        if state.config.lock().unwrap().blocklist.iter().any(|e| norm(Path::new(&e.path)) == n) {
+            return Err("이미 목록에 있어요.".into());
+        }
+        let entry = BlockEntry {
+            id: new_id(),
+            name: path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default(),
+            path: path.to_string_lossy().into_owned(),
+            size: 0,
+            sha256: String::new(),
+            kind: "folder".into(),
+            icon: crate::icon::data_url(path),
+        };
+        state.config.lock().unwrap().blocklist.push(entry);
+        state.save_config();
+        state.wake_watcher();
+        return Ok(());
+    }
     if !path.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe")) {
         return Err("exe 파일만 추가할 수 있어요.".into());
     }
@@ -157,7 +185,8 @@ fn add_path(state: &AppState, path: &Path) -> Result<(), String> {
 /// 파일 선택 대화상자로 추가. 취소하면 false.
 #[tauri::command]
 pub async fn pick_exe(app: AppHandle, state: State<'_, AppState>) -> Result<bool, String> {
-    let picked = app.dialog().file().add_filter("실행 파일", &["exe"]).blocking_pick_file();
+    let ext: &[&str] = if cfg!(target_os = "macos") { &["app"] } else { &["exe"] };
+    let picked = app.dialog().file().add_filter(if cfg!(target_os = "macos") { "앱" } else { "실행 파일" }, ext).blocking_pick_file();
     let Some(fp) = picked else { return Ok(false) };
     let path = fp.into_path().map_err(|e| e.to_string())?;
     add_path(&state, &path)?;

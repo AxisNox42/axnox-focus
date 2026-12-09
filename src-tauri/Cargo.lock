@@ -233,6 +233,7 @@ version = "0.8.2"
 dependencies = [
  "base64 0.23.1",
  "chrono",
+ "libc",
  "png",
  "serde",
  "serde_json",

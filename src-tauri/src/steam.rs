@@ -1,5 +1,6 @@
 //! 설치된 Steam 게임 폴더 찾기 (읽기만 한다).
 use std::path::{Path, PathBuf};
+#[cfg(windows)]
 use winreg::{enums::HKEY_CURRENT_USER, RegKey};
 
 pub struct Game {
@@ -31,6 +32,12 @@ pub struct Scan {
     pub games: Vec<Game>,
 }
 
+#[cfg(target_os = "macos")]
+fn steam_root() -> Option<PathBuf> {
+    std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Library/Application Support/Steam")).filter(|p| p.exists())
+}
+
+#[cfg(windows)]
 fn steam_root() -> Option<PathBuf> {
     let reg = RegKey::predef(HKEY_CURRENT_USER)
         .open_subkey(r"Software\Valve\Steam")
@@ -105,7 +112,11 @@ pub fn scan() -> Option<Scan> {
         }
     }
     games.sort_by_key(|g| g.name.to_lowercase());
-    Some(Scan { steam_exe: Some(root.join("steam.exe")).filter(|p| p.exists()), games })
+    #[cfg(target_os = "macos")]
+    let steam_exe = Some(PathBuf::from("/Applications/Steam.app/Contents/MacOS/steam_osx")).filter(|p| p.exists());
+    #[cfg(windows)]
+    let steam_exe = Some(root.join("steam.exe")).filter(|p| p.exists());
+    Some(Scan { steam_exe, games })
 }
 
 #[cfg(test)]

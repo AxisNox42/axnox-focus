@@ -1,4 +1,58 @@
 //! exe / ico 파일에서 아이콘을 읽어 PNG data URL 로 만든다 (로컬 파일만 읽는다).
+//! macOS: 앱(.app)의 .icns 를 sips 로 PNG 로 바꾼다.
+#[cfg(target_os = "macos")]
+pub use mac::data_url;
+#[cfg(windows)]
+pub use win::data_url;
+
+#[cfg(target_os = "macos")]
+mod mac {
+    use std::path::{Path, PathBuf};
+
+    /// `path` 또는 그 위의 `.app`.
+    fn bundle_of(path: &Path) -> Option<PathBuf> {
+        path.ancestors().find(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("app"))).map(Path::to_path_buf)
+    }
+
+    fn icns_of(app: &Path) -> Option<PathBuf> {
+        let res = app.join("Contents/Resources");
+        let plist = std::fs::read_to_string(app.join("Contents/Info.plist")).ok();
+        let named = plist.and_then(|x| {
+            let tag = "<key>CFBundleIconFile</key>";
+            let rest = &x[x.find(tag)? + tag.len()..];
+            let rest = rest.trim_start().strip_prefix("<string>")?;
+            Some(rest[..rest.find("</string>")?].trim().to_string())
+        });
+        if let Some(n) = named {
+            let f = res.join(if n.ends_with(".icns") { n } else { format!("{n}.icns") });
+            if f.is_file() {
+                return Some(f);
+            }
+        }
+        std::fs::read_dir(&res).ok()?.flatten().map(|e| e.path()).find(|p| p.extension().is_some_and(|e| e == "icns"))
+    }
+
+    pub fn data_url(path: &Path) -> Option<String> {
+        use base64::Engine;
+        let icns = icns_of(&bundle_of(path)?)?;
+        let out = std::env::temp_dir().join(format!("axnox-focus-icon-{}.png", std::process::id()));
+        let ok = std::process::Command::new("/usr/bin/sips")
+            .args(["-s", "format", "png", "-Z", "64"])
+            .arg(&icns)
+            .arg("--out")
+            .arg(&out)
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .is_ok_and(|s| s.success());
+        let bytes = ok.then(|| std::fs::read(&out).ok()).flatten();
+        let _ = std::fs::remove_file(&out);
+        Some(format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes?)))
+    }
+}
+
+#[cfg(windows)]
+mod win {
 use std::path::Path;
 use windows::core::PCWSTR;
 use windows::Win32::Graphics::Gdi::{
@@ -75,4 +129,5 @@ fn extract(path: &Path) -> Option<(u32, u32, Vec<u8>)> {
         let _ = DestroyIcon(large);
         result
     }
+}
 }

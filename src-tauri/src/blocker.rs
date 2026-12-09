@@ -12,6 +12,23 @@ pub fn norm(p: &Path) -> String {
         .to_lowercase()
 }
 
+/// macOS: an app bundle, or a file anyone may run (games in Steam folders ship like that).
+pub fn is_mac_program(p: &Path) -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if p.extension().is_some_and(|e| e.eq_ignore_ascii_case("app")) && p.join("Contents/MacOS").is_dir() {
+            return true;
+        }
+        std::fs::metadata(p).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = p;
+        false
+    }
+}
+
 pub fn hash_file(path: &Path) -> std::io::Result<(u64, String)> {
     let mut f = std::fs::File::open(path)?;
     let mut h = Sha256::new();
@@ -29,6 +46,10 @@ pub fn hash_file(path: &Path) -> std::io::Result<(u64, String)> {
 }
 
 fn is_system_path(n: &str) -> bool {
+    if cfg!(target_os = "macos") {
+        // `norm` turns / into \
+        return ["\\system\\", "\\usr\\", "\\library\\apple\\", "\\sbin\\", "\\bin\\"].iter().any(|p| n.starts_with(p));
+    }
     let win = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".into()).to_lowercase();
     n.starts_with(&format!("{}\\", win))
 }

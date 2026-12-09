@@ -1,0 +1,49 @@
+name: macOS build (Focus)
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["focus-v*"]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - run: npm ci
+
+      - name: Build universal app
+        run: npx tauri build --target universal-apple-darwin --bundles app,dmg
+
+      - name: Package for Craft
+        run: |
+          set -euo pipefail
+          ver=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          bundle=src-tauri/target/universal-apple-darwin/release/bundle
+          mkdir -p out
+          tar -czf "out/AxNox.Focus_${ver}_universal.app.tar.gz" -C "$bundle/macos" "AxNox Focus.app"
+          cp "$bundle"/dmg/*.dmg "out/AxNox.Focus_${ver}_universal.dmg"
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: focus-macos
+          path: out/*
+          if-no-files-found: error
