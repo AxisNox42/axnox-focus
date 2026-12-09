@@ -1,6 +1,6 @@
 [package]
 name = "axnox-focus"
-version = "0.8.2"
+version = "0.8.3"
 description = "AxNox Focus - game blocker & focus manager"
 edition = "2021"
 
