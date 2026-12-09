@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AxNox Focus</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="win" id="win">
+  <div class="titlebar" data-tauri-drag-region>
+    <div class="brand"><span class="app-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 7.6v4.8l3.2 2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span><b>AxNox</b> Focus</div>
+    <div class="wc"><button id="btn-min" title="최소화">–</button><button id="btn-close" title="닫기 (트레이로)">✕</button></div>
+  </div>
+  <div class="body">
+    <nav class="nav">
+      <button class="tab active" data-tab="today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>오늘</span></button>
+      <button class="tab" data-tab="block"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><span>차단 목록</span></button>
+      <button class="tab" data-tab="sched"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>시간표</span></button>
+      <button class="tab" data-tab="log"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span>기록</span></button>
+      <div class="spacer"></div>
+      <button class="tab navbtn" id="btn-settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>설정</span></button>
+      <div class="status"><i class="dot live"></i><span id="navStatus">대기 중</span></div>
+    </nav>
+
+    <div class="main">
+      <div class="page active" id="p-today">
+        <div class="card hero">
+          <div class="ring">
+            <svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="56"/><circle class="fg" id="ringFg" cx="60" cy="60" r="56"/></svg>
+            <div class="in"><b id="ringT">—</b><span id="ringS">다음 차단까지</span></div>
+          </div>
+          <div>
+            <span class="pill"><i class="dot live"></i><span id="pillT">차단 대기</span></span> <span class="pill hol" id="holPill" hidden></span>
+            <h1 id="heroH">지금은 자유 시간</h1>
+            <p id="heroP"></p>
+          </div>
+        </div>
+        <div class="grid3">
+          <div class="card lift stat"><span class="label">오늘 막아낸 횟수</span><div class="v" id="sCount">0</div><div class="s" id="sCountS"></div></div>
+          <div class="card lift stat"><span class="label">오늘 차단 시간</span><div class="v" id="sMin">0m</div><div class="s">시간표 기준</div></div>
+          <div class="card lift stat"><span class="label" id="sNextL">다음 차단</span><div class="v" id="sNext">—</div><div class="s" id="sNextS"></div></div>
+        </div>
+        <div class="card recent" id="recent"></div>
+      </div>
+
+      <div class="page" id="p-block">
+        <div class="page-head">
+          <div><h2>차단 목록</h2><p>경로와 파일 해시로 판별해요. 이름을 바꿔도 걸려요.</p></div>
+          <div class="actions"><button class="btn" id="btn-steam">게임 찾기</button><button class="btn" id="btn-running">실행 중에서 고르기</button><button class="btn primary" id="btn-pick">+ exe 추가</button></div>
+        </div>
+        <div class="list" id="blist"></div>
+        <div class="hint">ⓘ 프로세스 내부에는 접근하지 않고, 종료만 해요.</div>
+      </div>
+
+      <div class="page" id="p-sched">
+        <div class="page-head"><div><h2>시간표</h2><p>해당 시간대에만 감시해요. 비슷한 시간대는 묶어서 한 번에 켜고 끌 수 있어요.</p></div><div class="actions"><button class="btn" id="btn-hol">공휴일</button><button class="btn" id="sgroupnew">묶음 만들기</button></div></div>
+        <div class="sched" id="slist"></div>
+      </div>
+
+      <div class="page" id="p-log">
+        <div class="page-head"><div><h2>기록</h2><p>이번 주 차단 현황이에요.</p></div></div>
+        <div class="card chart"><span class="label">이번 주 막아낸 횟수</span><div class="bars" id="bars"></div></div>
+        <div class="card rank"><span class="label">최근 7일 많이 막힌 프로그램</span><div id="rank"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<script src="mock-tauri.js"></script>
+<script src="dial.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

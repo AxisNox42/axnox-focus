@@ -1,0 +1,1 @@
+{ "name": "axnox-tools", "private": true, "type": "module", "dependencies": { "date-holidays": "^3.26.0" } }

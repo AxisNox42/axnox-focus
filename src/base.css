@@ -1,0 +1,44 @@
+/* AxNox 공통 토큰 v2 (2026-11-28) — 기준: 루트 README.md §1·§2.1, 원본 Axnox_Craft/ui/base.css */
+:root{
+  --bg:#121315; --s1:#1a1b1e; --s2:#222428; --s3:#2c2e33;
+  --border:#383a40; --border-strong:#676a73;
+  --text:#f1f1f3; --text-2:#b9bbc2; --text-3:#90939b;
+  --brand:#ff6b4a;        /* Focus 앱 색: 차단 중 상태(링·배지)와 화면당 채운 버튼 하나에만 */
+  --on-brand:#2a0b04;
+  --danger:#ff7a6b; --ok:#4fd18b; --focus:#ffd28a;
+  --warn:#ffd68a;         /* 유예(grace) */
+  --am:#ffb067;           /* 시계 다이얼 오전 */
+  --pm:#6fa8ff;           /* 시계 다이얼 오후 */
+  --scrim:rgba(8,8,10,.72);
+  --r-s:6px; --r-m:10px; --r-l:16px;
+  --ease:cubic-bezier(.2,.8,.2,1);
+
+  /* v1 이름 → v2 값 */
+  --glass:var(--s1);
+  --glass-hi:var(--s3);
+  --line:var(--border);
+  --accent:var(--border-strong);
+  --accent-solid:var(--text);
+  --r:var(--r-l);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{background:var(--bg);color:var(--text);font:14px/1.55 "Pretendard","Segoe UI","Malgun Gothic",system-ui,sans-serif;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.label{font-size:13px;font-weight:600;color:var(--text-2)}
+
+.card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r-l);transition:background .18s var(--ease)}
+.card.lift:hover{background:var(--s2)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 14px;border:1px solid var(--border-strong);border-radius:var(--r-m);background:var(--s3);color:var(--text);font-weight:600;white-space:nowrap;transition:background .18s var(--ease),filter .18s var(--ease)}
+.btn:hover{background:#363940}
+.btn.primary{background:var(--text);border-color:var(--text);color:var(--bg)}
+.btn.primary:hover{background:#fff}
+.btn.ghost{border-color:transparent;background:none;color:var(--text-2)}
+.btn.ghost:hover{background:var(--s2);color:var(--text)}
+.btn.danger:hover{color:var(--danger)}
+.btn.sm{height:30px;padding:0 11px;font-size:13px}
+
+.dot{width:7px;height:7px;border-radius:50%;background:var(--text-3);flex:none}

@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AxNox Focus — Design</title>
+<style>
+:root{
+  --bg:#0c0c10;
+  --glass:rgba(255,255,255,.05);
+  --glass-hi:rgba(255,255,255,.08);
+  --line:rgba(255,255,255,.10);
+  --accent:rgba(160,180,255,.35);
+  --accent-solid:#a0b4ff;
+  --text:rgba(255,255,255,.92);
+  --text-2:rgba(255,255,255,.55);
+  --text-3:rgba(255,255,255,.32);
+  --danger:#ff8a8a;
+  --ok:#8affc1;
+  --r:12px;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text);font:13px/1.5 "Pretendard","Segoe UI","Malgun Gothic",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;padding:32px 20px 80px;display:flex;flex-direction:column;align-items:center;gap:40px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+.sect-title{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-3);margin-bottom:12px}
+
+/* ---------- 공통: 유리 카드 ---------- */
+.card{
+  background:var(--glass);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid var(--line);
+  border-radius:var(--r);
+  transition:transform .28s var(--ease),border-color .28s var(--ease),background .28s var(--ease);
+}
+.card.lift:hover{transform:translateY(-3px);border-color:var(--accent);background:var(--glass-hi)}
+
+.btn{padding:7px 14px;border:1px solid var(--line);border-radius:8px;background:var(--glass);color:var(--text-2);transition:all .22s var(--ease)}
+.btn:hover{border-color:var(--accent);color:var(--text);transform:translateY(-1px)}
+.btn.primary{color:var(--text);border-color:var(--accent)}
+.btn.primary:hover{background:var(--accent)}
+.btn.ghost{border-color:transparent;background:none}
+.btn.ghost:hover{border-color:var(--line)}
+.btn.sm{padding:4px 10px;font-size:12px}
+
+/* 토글 */
+.toggle{width:34px;height:20px;border-radius:20px;background:var(--glass-hi);border:1px solid var(--line);position:relative;transition:all .25s var(--ease);flex:none}
+.toggle::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--text-3);transition:all .25s var(--ease)}
+.toggle.on{background:var(--accent);border-color:var(--accent)}
+.toggle.on::after{left:16px;background:#fff}
+
+/* ---------- 메인 창 ---------- */
+.stage{width:100%;max-width:920px}
+.stage > .label{margin-bottom:10px;display:block}
+.win{
+  height:600px;display:flex;flex-direction:column;overflow:hidden;
+  background:var(--bg);border:1px solid var(--line);border-radius:14px;
+}
+.titlebar{height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 16px;border-bottom:1px solid var(--line);flex:none;-webkit-app-region:drag}
+.brand{display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.04em;color:var(--text-2)}
+.brand i{width:8px;height:8px;border-radius:2px;background:var(--accent-solid);display:block;transition:background .3s}
+.brand b{color:var(--text);font-weight:600}
+.wc{display:flex;gap:2px}
+.wc button{width:28px;height:24px;border-radius:6px;color:var(--text-3);font-size:12px;transition:all .2s}
+.wc button:hover{background:var(--glass-hi);color:var(--text)}
+
+.body{flex:1;display:flex;min-height:0}
+.nav{width:148px;border-right:1px solid var(--line);padding:16px 10px;display:flex;flex-direction:column;gap:4px;flex:none}
+.nav button{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:var(--text-2);text-align:left;border:1px solid transparent;transition:all .22s var(--ease)}
+.nav button svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.nav button:hover{color:var(--text);background:var(--glass)}
+.nav button.active{color:var(--text);background:var(--glass);border-color:var(--line)}
+.nav .spacer{flex:1}
+.nav .status{font-size:11px;color:var(--text-3);padding:8px 12px;display:flex;align-items:center;gap:8px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--text-3);flex:none}
+.blocking .dot.live{background:var(--danger);box-shadow:0 0 0 0 rgba(255,138,138,.5);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(255,138,138,0)}100%{box-shadow:0 0 0 0 rgba(255,138,138,0)}}
+
+.main{flex:1;overflow:auto;padding:24px 28px}
+.main::-webkit-scrollbar{width:8px}
+.main::-webkit-scrollbar-thumb{background:var(--glass-hi);border-radius:8px}
+.page{display:none;animation:in .35s var(--ease)}
+.page.active{display:block}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+.page-head h2{font-size:16px;font-weight:600;letter-spacing:.01em}
+.page-head p{color:var(--text-3);font-size:12px;margin-top:2px}
+.actions{display:flex;gap:8px}
+
+/* ---------- 오늘 ---------- */
+.hero{padding:28px;display:flex;align-items:center;gap:28px;margin-bottom:14px}
+.ring{width:132px;height:132px;position:relative;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:3}
+.ring .bg{stroke:var(--line)}
+.ring .fg{stroke:var(--accent-solid);stroke-linecap:round;stroke-dasharray:352;stroke-dashoffset:352;transition:stroke-dashoffset .8s var(--ease),stroke .3s}
+.blocking .ring .fg{stroke:var(--danger)}
+.ring .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .in b{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.ring .in span{font-size:11px;color:var(--text-3)}
+.hero h1{font-size:22px;font-weight:600;margin:4px 0 6px}
+.hero p{color:var(--text-2)}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:3px 10px;border:1px solid var(--line);border-radius:20px;font-size:11px;color:var(--text-2)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.stat{padding:18px}
+.stat .v{font-size:24px;font-weight:600;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.stat .s{font-size:12px;color:var(--text-3)}
+.recent{margin-top:14px;padding:6px 0}
+.recent .row{display:flex;justify-content:space-between;padding:10px 18px;color:var(--text-2)}
+.recent .row + .row{border-top:1px solid var(--line)}
+.recent .row span:last-child{color:var(--text-3);font-variant-numeric:tabular-nums}
+
+/* ---------- 차단 목록 ---------- */
+.list{display:flex;flex-direction:column;gap:10px}
+.item{display:flex;align-items:center;gap:14px;padding:14px 16px}
+.ico{width:36px;height:36px;border-radius:9px;background:var(--glass-hi);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--text-2);flex:none}
+.item .meta{flex:1;min-width:0}
+.item .name{font-weight:500}
+.item .path{font-size:11px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hash{font:11px/1 ui-monospace,Consolas,monospace;color:var(--text-3);padding:4px 8px;border:1px solid var(--line);border-radius:6px;flex:none}
+.item .rm{width:28px;height:28px;border-radius:7px;color:var(--text-3);transition:all .2s;opacity:0}
+.item:hover .rm{opacity:1}
+.item .rm:hover{color:var(--danger);background:var(--glass-hi)}
+.count{font-size:11px;color:var(--text-3);padding:3px 8px;border:1px solid var(--line);border-radius:20px;flex:none}
+.hint{margin-top:16px;font-size:11px;color:var(--text-3);display:flex;gap:8px}
+
+/* ---------- 시간표 ---------- */
+.sched{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.sc{padding:18px;display:flex;flex-direction:column;gap:14px}
+.sc.off{opacity:.5}
+.sc-top{display:flex;justify-content:space-between;align-items:flex-start}
+.time{font-size:26px;font-weight:300;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.time em{font-style:normal;color:var(--text-3);margin:0 6px}
+.time sup{font-size:10px;color:var(--accent-solid);margin-left:4px;letter-spacing:.04em}
+.sc .name{color:var(--text-3);font-size:12px;margin-top:2px}
+.days{display:flex;gap:6px}
+.days span{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--text-3);transition:all .2s}
+.days span.on{border-color:var(--accent);color:var(--text);background:var(--accent)}
+.sc-foot{display:flex;justify-content:space-between;align-items:center;color:var(--text-3);font-size:11px}
+.sc.add{align-items:center;justify-content:center;border-style:dashed;min-height:150px;color:var(--text-3);cursor:pointer;gap:6px;font-size:12px}
+.sc.add b{font-size:22px;font-weight:300}
+.sc.add:hover{color:var(--text)}
+
+/* ---------- 기록 ---------- */
+.chart{padding:20px;margin-bottom:14px}
+.bars{height:150px;display:flex;align-items:flex-end;gap:14px;margin-top:14px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end}
+.bar i{width:100%;max-width:38px;border-radius:6px 6px 2px 2px;background:var(--accent);border:1px solid var(--accent);display:block;transition:all .25s var(--ease)}
+.bar:hover i{background:rgba(160,180,255,.6);transform:translateY(-3px)}
+.bar.today i{background:rgba(160,180,255,.7)}
+.bar span{font-size:11px;color:var(--text-3)}
+.bar b{font-size:11px;font-weight:400;color:var(--text-2);opacity:0;transition:opacity .2s}
+.bar:hover b{opacity:1}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.rank{padding:18px}
+.rank .r{display:flex;align-items:center;gap:10px;margin-top:12px;color:var(--text-2)}
+.rank .r .t{flex:1;height:3px;background:var(--glass-hi);border-radius:3px;overflow:hidden}
+.rank .r .t i{display:block;height:100%;background:var(--accent-solid);opacity:.7}
+.rank .r span:last-child{width:28px;text-align:right;color:var(--text-3);font-variant-numeric:tabular-nums}
+.soon{font-size:10px;padding:2px 7px;border:1px solid var(--line);border-radius:20px;color:var(--text-3);margin-left:8px;letter-spacing:.06em;vertical-align:middle}
+
+/* ---------- 팝업 ---------- */
+.popups{display:flex;gap:32px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+.popup-col{display:flex;flex-direction:column;gap:10px;align-items:center}
+.pop{width:340px;padding:22px;background:var(--bg);border:1px solid var(--accent);border-radius:14px;display:flex;flex-direction:column;gap:16px;animation:pop .5s var(--ease)}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.pop .top{display:flex;align-items:center;gap:10px;color:var(--danger);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.pop.warn .top{color:#ffd68a}
+.pop h3{font-size:18px;font-weight:600;line-height:1.3}
+.pop h3 small{display:block;font-size:12px;color:var(--text-3);font-weight:400;margin-top:4px}
+.pop .kv{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pop .kv > div{padding:10px 12px;background:var(--glass);border:1px solid var(--line);border-radius:9px}
+.pop .kv b{display:block;font-size:16px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums}
+.pop .btns{display:flex;flex-direction:column;gap:8px;align-items:center}
+.pop .btns .btn.primary{width:100%;padding:9px}
+.pop .emg{font-size:11px;color:var(--text-3);padding:2px 6px;transition:color .2s}
+.pop .emg:hover{color:var(--text-2)}
+.pop .autoclose{height:2px;background:var(--glass-hi);border-radius:2px;overflow:hidden}
+.pop .autoclose i{display:block;height:100%;background:var(--accent-solid);width:100%;animation:drain 6s linear infinite;transform-origin:left}
+@keyframes drain{to{transform:scaleX(0)}}
+.pop.warn .autoclose i{animation:none;transform:scaleX(.62);background:#ffd68a}
+
+/* 개발용 상태 스위치 */
+.dev{position:fixed;right:16px;bottom:16px;display:flex;gap:6px;padding:6px;background:rgba(12,12,16,.85);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:10px;z-index:9;align-items:center}
+.dev span{font-size:10px;color:var(--text-3);padding:0 6px;letter-spacing:.1em}
+.dev button.on{border-color:var(--accent);color:var(--text)}
+
+@media (max-width:760px){.nav{width:56px}.nav button{justify-content:center;padding:10px}.nav button span,.nav .status span{display:none}.sched,.two{grid-template-columns:1fr}.hero{flex-direction:column;text-align:center}.grid3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- ============ 메인 창 ============ -->
+<section class="stage">
+  <span class="label">01 · 메인 창 (900×600)</span>
+  <div class="win" id="win">
+    <div class="titlebar">
+      <div class="brand"><i></i><b>AxNox</b> Focus</div>
+      <div class="wc"><button title="최소화">–</button><button title="닫기 → 트레이">✕</button></div>
+    </div>
+    <div class="body">
+      <nav class="nav">
+        <button class="active" data-tab="today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>오늘</span></button>
+        <button data-tab="block"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><span>차단 목록</span></button>
+        <button data-tab="sched"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>시간표</span></button>
+        <button data-tab="log"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span>기록</span></button>
+        <div class="spacer"></div>
+        <div class="status"><i class="dot live"></i><span id="navStatus">대기 중</span></div>
+      </nav>
+
+      <div class="main">
+
+        <!-- 오늘 -->
+        <div class="page active" id="p-today">
+          <div class="card hero">
+            <div class="ring">
+              <svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="56"/><circle class="fg" id="ringFg" cx="60" cy="60" r="56"/></svg>
+              <div class="in"><b id="ringT">—</b><span id="ringS">다음 차단까지</span></div>
+            </div>
+            <div>
+              <span class="pill"><i class="dot live"></i><span id="pillT">차단 대기</span></span>
+              <h1 id="heroH">지금은 자유 시간</h1>
+              <p id="heroP">다음 차단은 오늘 19:00 에 시작돼요.</p>
+            </div>
+          </div>
+          <div class="grid3">
+            <div class="card lift stat"><span class="label">오늘 막아낸 횟수</span><div class="v">7</div><div class="s">어제보다 3회 적어요</div></div>
+            <div class="card lift stat"><span class="label">오늘 차단 시간</span><div class="v">2h 40m</div><div class="s">평일 오전 09:00~11:40</div></div>
+            <div class="card lift stat"><span class="label">다음 차단</span><div class="v">19:00</div><div class="s">평일 저녁 · 4시간</div></div>
+          </div>
+          <div class="card recent">
+            <div class="row"><span>LeagueClient.exe</span><span>10:42</span></div>
+            <div class="row"><span>Steam.exe</span><span>10:15</span></div>
+            <div class="row"><span>VALORANT.exe</span><span>09:31</span></div>
+          </div>
+        </div>
+
+        <!-- 차단 목록 -->
+        <div class="page" id="p-block">
+          <div class="page-head">
+            <div><h2>차단 목록</h2><p>경로와 파일 해시로 판별해요. 이름을 바꿔도 걸려요.</p></div>
+            <div class="actions"><button class="btn">실행 중에서 고르기</button><button class="btn primary">+ exe 추가</button></div>
+          </div>
+          <div class="list">
+            <div class="card lift item"><div class="ico">L</div><div class="meta"><div class="name">League of Legends</div><div class="path">C:\Riot Games\League of Legends\LeagueClient.exe</div></div><span class="count">12회</span><span class="hash">a3f9…c21e</span><button class="rm">✕</button></div>
+            <div class="card lift item"><div class="ico">S</div><div class="meta"><div class="name">Steam</div><div class="path">C:\Program Files (x86)\Steam\steam.exe</div></div><span class="count">8회</span><span class="hash">7be0…94d3</span><button class="rm">✕</button></div>
+            <div class="card lift item"><div class="ico">V</div><div class="meta"><div class="name">VALORANT</div><div class="path">C:\Riot Games\VALORANT\live\VALORANT.exe</div></div><span class="count">3회</span><span class="hash">51cd…08aa</span><button class="rm">✕</button></div>
+          </div>
+          <div class="hint"><span>ⓘ</span><span>프로세스 내부에는 접근하지 않고, 종료만 해요.</span></div>
+        </div>
+
+        <!-- 시간표 -->
+        <div class="page" id="p-sched">
+          <div class="page-head">
+            <div><h2>시간표</h2><p>해당 시간대에만 감시해요.</p></div>
+          </div>
+          <div class="sched">
+            <div class="card lift sc">
+              <div class="sc-top"><div><div class="time">19:00<em>→</em>23:00</div><div class="name">평일 저녁</div></div><div class="toggle on"></div></div>
+              <div class="days"><span class="on">월</span><span class="on">화</span><span class="on">수</span><span class="on">목</span><span class="on">금</span><span>토</span><span>일</span></div>
+              <div class="sc-foot"><span>4시간</span><button class="btn ghost sm">수정</button></div>
+            </div>
+            <div class="card lift sc">
+              <div class="sc-top"><div><div class="time">14:00<em>→</em>18:00</div><div class="name">주말 오후</div></div><div class="toggle on"></div></div>
+              <div class="days"><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="on">토</span><span class="on">일</span></div>
+              <div class="sc-foot"><span>4시간</span><button class="btn ghost sm">수정</button></div>
+            </div>
+            <div class="card lift sc">
+              <div class="sc-top"><div><div class="time">22:00<em>→</em>02:00<sup>+1일</sup></div><div class="name">심야 (자정 넘김)</div></div><div class="toggle on"></div></div>
+              <div class="days"><span class="on">월</span><span class="on">화</span><span class="on">수</span><span class="on">목</span><span class="on">금</span><span>토</span><span>일</span></div>
+              <div class="sc-foot"><span>4시간 · 다음날 02:00 종료</span><button class="btn ghost sm">수정</button></div>
+            </div>
+            <div class="card lift sc off">
+              <div class="sc-top"><div><div class="time">09:00<em>→</em>12:00</div><div class="name">오전 집중</div></div><div class="toggle"></div></div>
+              <div class="days"><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span><span>일</span></div>
+              <div class="sc-foot"><span>꺼짐</span><button class="btn ghost sm">수정</button></div>
+            </div>
+            <div class="card lift sc add"><b>+</b>시간대 추가</div>
+          </div>
+        </div>
+
+        <!-- 기록 -->
+        <div class="page" id="p-log">
+          <div class="page-head">
+            <div><h2>기록<span class="soon">2단계</span></h2><p>이번 주 차단 현황이에요.</p></div>
+          </div>
+          <div class="card chart">
+            <span class="label">이번 주 막아낸 횟수</span>
+            <div class="bars">
+              <div class="bar"><b>9</b><i style="height:60%"></i><span>월</span></div>
+              <div class="bar"><b>6</b><i style="height:40%"></i><span>화</span></div>
+              <div class="bar"><b>12</b><i style="height:80%"></i><span>수</span></div>
+              <div class="bar"><b>4</b><i style="height:27%"></i><span>목</span></div>
+              <div class="bar today"><b>7</b><i style="height:47%"></i><span>금</span></div>
+              <div class="bar"><b>0</b><i style="height:2%"></i><span>토</span></div>
+              <div class="bar"><b>0</b><i style="height:2%"></i><span>일</span></div>
+            </div>
+          </div>
+          <div class="two">
+            <div class="card lift rank"><span class="label">많이 막힌 프로그램</span>
+              <div class="r"><span style="width:110px">LeagueClient</span><div class="t"><i style="width:100%"></i></div><span>12</span></div>
+              <div class="r"><span style="width:110px">Steam</span><div class="t"><i style="width:66%"></i></div><span>8</span></div>
+              <div class="r"><span style="width:110px">VALORANT</span><div class="t"><i style="width:25%"></i></div><span>3</span></div>
+            </div>
+            <div class="card lift rank"><span class="label">비상 해제 기록</span>
+              <div class="r"><span>10/27 (화) 21:14</span><div class="t"></div><span>30분</span></div>
+              <div class="r"><span style="color:var(--text-3)">이번 주 1회 사용</span></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 차단 알림 팝업 ============ -->
+<section class="stage">
+  <span class="label">02 · 차단 알림 팝업 (340×auto, always-on-top, 포어그라운드)</span>
+  <div class="popups">
+    <div class="popup-col">
+      <span class="label">차단됨</span>
+      <div class="pop">
+        <div class="top"><i class="dot" style="background:var(--danger)"></i>차단됨</div>
+        <h3>LeagueClient.exe<small>차단 시간이라 종료했어요.</small></h3>
+        <div class="kv"><div><span class="label">풀리는 시간</span><b>23:00</b></div><div><span class="label">오늘 막은 횟수</span><b>7회</b></div></div>
+        <div class="btns"><button class="btn primary">확인</button><button class="emg">비상 해제 (오늘 1회 남음)</button></div>
+        <div class="autoclose"><i></i></div>
+      </div>
+    </div>
+    <div class="popup-col">
+      <span class="label">5분 유예 경고</span>
+      <div class="pop warn">
+        <div class="top"><i class="dot" style="background:#ffd68a"></i>5분 뒤 종료</div>
+        <h3>차단 시간이 시작됐어요<small>Steam.exe 외 1개가 5분 뒤 종료돼요. 저장하세요.</small></h3>
+        <div class="kv"><div><span class="label">종료까지</span><b>04:38</b></div><div><span class="label">풀리는 시간</span><b>23:00</b></div></div>
+        <div class="btns"><button class="btn primary">확인</button></div>
+        <div class="autoclose"><i></i></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="dev">
+  <span>미리보기</span>
+  <button class="btn sm on" data-state="idle">대기</button>
+  <button class="btn sm" data-state="block">차단 중</button>
+</div>
+
+<script>
+// 탭 전환
+const tabs=document.querySelectorAll('.nav button[data-tab]');
+tabs.forEach(b=>b.addEventListener('click',()=>{
+  tabs.forEach(x=>x.classList.toggle('active',x===b));
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='p-'+b.dataset.tab));
+}));
+// 토글
+document.querySelectorAll('.toggle').forEach(t=>t.addEventListener('click',()=>{
+  t.classList.toggle('on');t.closest('.sc').classList.toggle('off',!t.classList.contains('on'));
+}));
+// 요일 칩
+document.querySelectorAll('.days span').forEach(s=>s.addEventListener('click',()=>s.classList.toggle('on')));
+// 상태 미리보기
+const S={
+  idle:{pill:'차단 대기',h:'지금은 자유 시간',p:'다음 차단은 오늘 19:00 에 시작돼요.',t:'03:12:08',s:'다음 차단까지',nav:'대기 중',off:260},
+  block:{pill:'차단 중',h:'집중 중이에요',p:'23:00 까지 차단 목록이 실행되지 않아요.',t:'01:48:30',s:'남은 시간',nav:'감시 중 · 1.5초',off:120}
+};
+function setState(k){
+  const s=S[k],w=document.getElementById('win');
+  w.classList.toggle('blocking',k==='block');
+  pillT.textContent=s.pill;heroH.textContent=s.h;heroP.textContent=s.p;
+  ringT.textContent=s.t;ringS.textContent=s.s;navStatus.textContent=s.nav;
+  ringFg.style.strokeDashoffset=s.off;
+  document.querySelectorAll('.dev button').forEach(b=>b.classList.toggle('on',b.dataset.state===k));
+}
+document.querySelectorAll('.dev button').forEach(b=>b.addEventListener('click',()=>setState(b.dataset.state)));
+setState('idle');
+</script>
+</body>
+</html>

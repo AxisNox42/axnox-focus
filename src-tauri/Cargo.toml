@@ -1,0 +1,41 @@
+[package]
+name = "axnox-focus"
+version = "0.8.2"
+description = "AxNox Focus - game blocker & focus manager"
+edition = "2021"
+
+[lib]
+name = "axnox_focus_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[dependencies]
+base64 = "0.23.1"
+chrono = "0.4.45"
+png = "0.18.1"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sha2 = "0.11.1"
+sysinfo = "0.40.0"
+tauri = { version = "2.12.5", features = ["tray-icon"] }
+tauri-plugin-autostart = "2.7.0"
+tauri-plugin-dialog = "2.8.4"
+tauri-plugin-single-instance = "2.5.5"
+windows = { version = "0.62.2", features = ["Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi", "Win32_Foundation", "Win32_Globalization", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Threading"] }
+winreg = "0.56.0"
+
+[build-dependencies]
+tauri-build = { version = "2.7.4", features = [] }
+
+# Keep debug builds small: line numbers only for our crates, no debug info for dependencies.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
